@@ -54,7 +54,7 @@ class OrgsApiV1Controller extends Controller
                 $query->whereYear('established_at', '<=', $validated->input('established_to'));
             })
             ->when($validated->filled('sort_by'), function (Builder $query) use ($validated) {
-                $query->orderBy($validated->input('sort_by'), $validated->input('sort_direction') ?? 'asc');
+                $query->orderBy($validated->input('sort_by'), $validated->input('sort_direction'));
             }, function (Builder $query) {
                 $query->orderBy('title', 'asc');
             });

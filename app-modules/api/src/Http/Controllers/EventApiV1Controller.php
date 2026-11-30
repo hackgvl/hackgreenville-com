@@ -76,7 +76,7 @@ class EventApiV1Controller extends Controller
                 });
             })
             ->when($validated->filled('sort_by'), function (Builder $query) use ($validated) {
-                $query->orderBy($validated->input('sort_by'), $validated->input('sort_direction') ?? 'asc');
+                $query->orderBy($validated->input('sort_by'), $validated->input('sort_direction'));
             }, function (Builder $query) {
                 $query->orderBy('active_at', 'asc');
             })

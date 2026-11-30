@@ -93,4 +93,11 @@ class OrgsApiV1Request extends FormRequest
             'sort_direction' => ['example' => 'asc'],
         ];
     }
+
+    protected function prepareForValidation()
+    {
+        if ($this->isNotFilled('sort_direction')) {
+            $this->merge(['sort_direction' => 'asc']);
+        }
+    }
 }

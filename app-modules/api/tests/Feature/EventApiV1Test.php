@@ -405,5 +405,9 @@ class EventApiV1Test extends TestCase
         $this->getJson('/api/v1/events?sort_by=event_name&sort_direction=')
             ->assertStatus(200)
             ->assertJsonPath('data.0.name', 'A Event');
+
+        $this->getJson('/api/v1/events?sort_by=event_name')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.name', 'A Event');
     }
 }

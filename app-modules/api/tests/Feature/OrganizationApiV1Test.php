@@ -117,5 +117,9 @@ class OrganizationApiV1Test extends TestCase
         $this->getJson('/api/v1/organizations?sort_by=title&sort_direction=')
             ->assertStatus(200)
             ->assertJsonPath('data.0.title', 'A Organization');
+
+        $this->getJson('/api/v1/organizations?sort_by=title')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.title', 'A Organization');
     }
 }
