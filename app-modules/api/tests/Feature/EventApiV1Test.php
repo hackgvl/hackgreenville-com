@@ -386,4 +386,28 @@ class EventApiV1Test extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['org_id' => 'The selected organization does not exist.']);
     }
+
+    public function test_empty_sort_direction_defaults_to_ascending()
+    {
+        $org = Org::factory()->create();
+        $venue = Venue::factory()->create();
+
+        foreach (['Z Event', 'A Event'] as $name) {
+            Event::factory()->create([
+                'event_name' => $name,
+                'organization_id' => $org->id,
+                'venue_id' => $venue->id,
+                'active_at' => now(),
+                'expire_at' => now()->addDays(1),
+            ]);
+        }
+
+        $this->getJson('/api/v1/events?sort_by=event_name&sort_direction=')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.name', 'A Event');
+
+        $this->getJson('/api/v1/events?sort_by=event_name')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.name', 'A Event');
+    }
 }

@@ -42,4 +42,27 @@ class OrganizationsApiV0Test extends DatabaseTestCase
                 ],
             ]);
     }
+
+    public function test_organization_api_v0_can_filter_by_tag(): void
+    {
+        $tag = Tag::factory()->create();
+
+        $tagged_org = Org::factory()->create();
+        $tag->orgs()->attach($tagged_org);
+
+        $untagged_org = Org::factory()->create();
+
+        $this->getJson(route('api.v0.orgs.index', ['tags' => $tag->id]))
+            ->assertSessionDoesntHaveErrors()
+            ->assertStatus(200)
+            ->assertJsonCount(1)
+            ->assertJsonPath('0.uuid', $tagged_org->id);
+    }
+
+    public function test_organization_api_v0_rejects_non_integer_tag(): void
+    {
+        $this->getJson(route('api.v0.orgs.index', ['tags' => 'abc']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tags']);
+    }
 }

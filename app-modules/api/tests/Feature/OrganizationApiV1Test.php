@@ -108,4 +108,18 @@ class OrganizationApiV1Test extends TestCase
         $response->assertStatus(200);
         $response->assertJsonPath('data.0.title', 'Z Organization');
     }
+
+    public function test_empty_sort_direction_defaults_to_ascending()
+    {
+        Org::factory()->create(['title' => 'Z Organization']);
+        Org::factory()->create(['title' => 'A Organization']);
+
+        $this->getJson('/api/v1/organizations?sort_by=title&sort_direction=')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.title', 'A Organization');
+
+        $this->getJson('/api/v1/organizations?sort_by=title')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.title', 'A Organization');
+    }
 }

@@ -24,40 +24,42 @@ class OrgsApiV1Controller extends Controller
      */
     public function __invoke(OrgsApiV1Request $request)
     {
+        $validated = $request->safe();
+
         $query = Org::query()
-            ->when($request->filled('tags'), function (Builder $query) use ($request) {
-                $query->whereHas('tags', function (Builder $query) use ($request) {
-                    $query->whereIn('id', $request->input('tags'));
+            ->when($validated->filled('tags'), function (Builder $query) use ($validated) {
+                $query->whereHas('tags', function (Builder $query) use ($validated) {
+                    $query->whereIn('id', $validated->input('tags'));
                 });
             })
-            ->when($request->filled('title'), function (Builder $query) use ($request) {
-                $query->where('title', 'like', '%' . $request->input('title') . '%');
+            ->when($validated->filled('title'), function (Builder $query) use ($validated) {
+                $query->where('title', 'like', '%' . $validated->input('title') . '%');
             })
-            ->when($request->filled('city'), function (Builder $query) use ($request) {
-                $query->where('city', 'like', '%' . $request->input('city') . '%');
+            ->when($validated->filled('city'), function (Builder $query) use ($validated) {
+                $query->where('city', 'like', '%' . $validated->input('city') . '%');
             })
-            ->when($request->filled('focus_area'), function (Builder $query) use ($request) {
-                $query->where('focus_area', 'like', '%' . $request->input('focus_area') . '%');
+            ->when($validated->filled('focus_area'), function (Builder $query) use ($validated) {
+                $query->where('focus_area', 'like', '%' . $validated->input('focus_area') . '%');
             })
-            ->when($request->filled('organization_type'), function (Builder $query) use ($request) {
-                $query->where('organization_type', $request->input('organization_type'));
+            ->when($validated->filled('organization_type'), function (Builder $query) use ($validated) {
+                $query->where('organization_type', $validated->input('organization_type'));
             })
-            ->when($request->filled('status'), function (Builder $query) use ($request) {
-                $query->where('status', $request->input('status'));
+            ->when($validated->filled('status'), function (Builder $query) use ($validated) {
+                $query->where('status', $validated->input('status'));
             })
-            ->when($request->filled('established_from'), function (Builder $query) use ($request) {
-                $query->whereYear('established_at', '>=', $request->input('established_from'));
+            ->when($validated->filled('established_from'), function (Builder $query) use ($validated) {
+                $query->whereYear('established_at', '>=', $validated->input('established_from'));
             })
-            ->when($request->filled('established_to'), function (Builder $query) use ($request) {
-                $query->whereYear('established_at', '<=', $request->input('established_to'));
+            ->when($validated->filled('established_to'), function (Builder $query) use ($validated) {
+                $query->whereYear('established_at', '<=', $validated->input('established_to'));
             })
-            ->when($request->filled('sort_by'), function (Builder $query) use ($request) {
-                $query->orderBy($request->input('sort_by'), $request->input('sort_direction', 'asc'));
+            ->when($validated->filled('sort_by'), function (Builder $query) use ($validated) {
+                $query->orderBy($validated->input('sort_by'), $validated->input('sort_direction'));
             }, function (Builder $query) {
                 $query->orderBy('title', 'asc');
             });
 
-        $perPage = $request->input('per_page', 15);
+        $perPage = $validated->input('per_page', 15);
         $organizations = $query->paginate($perPage);
 
         return new OrganizationCollection($organizations);

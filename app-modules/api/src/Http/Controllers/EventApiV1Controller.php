@@ -23,37 +23,39 @@ class EventApiV1Controller extends Controller
      */
     public function __invoke(EventApiV1Request $request)
     {
+        $validated = $request->safe();
+
         $query = Event::query()
             ->with(['organization', 'venue'])
             ->published()
             ->withActiveOrganization()
-            ->filterByDateRange($request->date('start_date'), $request->date('end_date'))
-            ->when($request->filled('tags'), function (Builder $query) use ($request) {
-                $query->whereHas('organization.tags', function (Builder $query) use ($request) {
-                    $query->whereIn('id', $request->input('tags'));
+            ->filterByDateRange($validated->date('start_date'), $validated->date('end_date'))
+            ->when($validated->filled('tags'), function (Builder $query) use ($validated) {
+                $query->whereHas('organization.tags', function (Builder $query) use ($validated) {
+                    $query->whereIn('id', $validated->input('tags'));
                 });
             })
-            ->when($request->filled('name'), function (Builder $query) use ($request) {
-                $query->where('event_name', 'like', '%' . $request->input('name') . '%');
+            ->when($validated->filled('name'), function (Builder $query) use ($validated) {
+                $query->where('event_name', 'like', '%' . $validated->input('name') . '%');
             })
-            ->when($request->filled('org_id'), function (Builder $query) use ($request) {
-                $query->where('organization_id', $request->integer('org_id'));
+            ->when($validated->filled('org_id'), function (Builder $query) use ($validated) {
+                $query->where('organization_id', $validated->integer('org_id'));
             })
-            ->when($request->filled('org_name'), function (Builder $query) use ($request) {
-                $query->where('group_name', 'like', '%' . $request->input('org_name') . '%');
+            ->when($validated->filled('org_name'), function (Builder $query) use ($validated) {
+                $query->where('group_name', 'like', '%' . $validated->input('org_name') . '%');
             })
-            ->when($request->filled('service'), function (Builder $query) use ($request) {
-                $query->where('service', $request->input('service'));
+            ->when($validated->filled('service'), function (Builder $query) use ($validated) {
+                $query->where('service', $validated->input('service'));
             })
-            ->when($request->filled('min_rsvp'), function (Builder $query) use ($request) {
-                $query->where('rsvp_count', '>=', $request->integer('min_rsvp'));
+            ->when($validated->filled('min_rsvp'), function (Builder $query) use ($validated) {
+                $query->where('rsvp_count', '>=', $validated->integer('min_rsvp'));
             })
-            ->when($request->filled('max_rsvp'), function (Builder $query) use ($request) {
-                $query->where('rsvp_count', '<=', $request->integer('max_rsvp'));
+            ->when($validated->filled('max_rsvp'), function (Builder $query) use ($validated) {
+                $query->where('rsvp_count', '<=', $validated->integer('max_rsvp'));
             })
-            ->when($request->filled('venue_slug'), function (Builder $query) use ($request) {
+            ->when($validated->filled('venue_slug'), function (Builder $query) use ($validated) {
                 // Str::slug() also strips LIKE metacharacters (% and _), so extra wildcard escaping is unnecessary.
-                $normalized = Str::slug($request->input('venue_slug'));
+                $normalized = Str::slug($validated->input('venue_slug'));
 
                 if ($normalized === '') {
                     return $query->whereRaw('0 = 1');
@@ -63,23 +65,23 @@ class EventApiV1Controller extends Controller
                     $query->whereLike('slug', '%' . $normalized . '%');
                 });
             })
-            ->when($request->filled('venue_city'), function (Builder $query) use ($request) {
-                $query->whereHas('venue', function (Builder $query) use ($request) {
-                    $query->where('city', 'like', '%' . $request->input('venue_city') . '%');
+            ->when($validated->filled('venue_city'), function (Builder $query) use ($validated) {
+                $query->whereHas('venue', function (Builder $query) use ($validated) {
+                    $query->where('city', 'like', '%' . $validated->input('venue_city') . '%');
                 });
             })
-            ->when($request->filled('venue_state'), function (Builder $query) use ($request) {
-                $query->whereHas('venue', function (Builder $query) use ($request) {
-                    $query->where('state', $request->input('venue_state'));
+            ->when($validated->filled('venue_state'), function (Builder $query) use ($validated) {
+                $query->whereHas('venue', function (Builder $query) use ($validated) {
+                    $query->where('state', $validated->input('venue_state'));
                 });
             })
-            ->when($request->filled('sort_by'), function (Builder $query) use ($request) {
-                $query->orderBy($request->input('sort_by'), $request->input('sort_direction', 'asc'));
+            ->when($validated->filled('sort_by'), function (Builder $query) use ($validated) {
+                $query->orderBy($validated->input('sort_by'), $validated->input('sort_direction'));
             }, function (Builder $query) {
                 $query->orderBy('active_at', 'asc');
             })
-            ->when($request->filled('is_paid'), function (Builder $query) use ($request) {
-                $param = $request->input('is_paid');
+            ->when($validated->filled('is_paid'), function (Builder $query) use ($validated) {
+                $param = $validated->input('is_paid');
                 $is_null = $param === "null";
 
                 if ($is_null) {
@@ -89,7 +91,7 @@ class EventApiV1Controller extends Controller
                 $query->where('is_paid', $param === "true");
             });
 
-        $perPage = $request->input('per_page', 15);
+        $perPage = $validated->input('per_page', 15);
         $events = $query->paginate($perPage);
 
         return new EventCollection($events);
