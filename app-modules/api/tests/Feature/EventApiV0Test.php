@@ -74,4 +74,59 @@ class EventApiV0Test extends DatabaseTestCase
             ->assertDontSeeText($event_org_deleted->event_name)
             ->assertSeeText($event_org_active->event_name);
     }
+
+    public function test_event_api_v0_can_filter_by_tag(): void
+    {
+        $tag = Tag::factory()->create();
+
+        $tagged_event = Event::factory()->create();
+        $tagged_event->organization->tags()->attach($tag->id);
+
+        $untagged_event = Event::factory()->create();
+
+        $this->getJson(route('api.v0.events.index', ['tags' => $tag->id]))
+            ->assertSessionDoesntHaveErrors()
+            ->assertStatus(200)
+            ->assertJsonCount(1)
+            ->assertSeeText($tagged_event->event_name)
+            ->assertDontSeeText($untagged_event->event_name);
+    }
+
+    public function test_event_api_v0_can_filter_by_date_range(): void
+    {
+        $in_range_event = Event::factory()->create([
+            'active_at' => '2026-03-15 18:00:00',
+        ]);
+        $before_range_event = Event::factory()->create([
+            'active_at' => '2026-02-28 18:00:00',
+        ]);
+        $after_range_event = Event::factory()->create([
+            'active_at' => '2026-04-01 18:00:00',
+        ]);
+
+        $this->getJson(route('api.v0.events.index', [
+            'start_date' => '2026-03-01',
+            'end_date' => '2026-03-31',
+        ]))
+            ->assertSessionDoesntHaveErrors()
+            ->assertStatus(200)
+            ->assertJsonCount(1)
+            ->assertSeeText($in_range_event->event_name)
+            ->assertDontSeeText($before_range_event->event_name)
+            ->assertDontSeeText($after_range_event->event_name);
+    }
+
+    public function test_event_api_v0_rejects_invalid_filters(): void
+    {
+        $this->getJson(route('api.v0.events.index', ['tags' => 'abc']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['tags']);
+
+        $this->getJson(route('api.v0.events.index', [
+            'start_date' => '2026-03-31',
+            'end_date' => '2026-03-01',
+        ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['start_date', 'end_date']);
+    }
 }
