@@ -22,12 +22,14 @@ class OrgsApiV0Controller extends Controller
      */
     public function __invoke(OrgsApiV0Request $request)
     {
+        $validated = $request->safe();
+
         return new OrganizationsCollection(
             resource: Org::query()
                 ->with('tags')
-                ->when($request->filled('tags'), function (Builder $query) use ($request) {
-                    $query->whereHas('tags', function ($query) use ($request) {
-                        $query->where('id', $request->integer('tags'));
+                ->when($validated->filled('tags'), function (Builder $query) use ($validated) {
+                    $query->whereHas('tags', function ($query) use ($validated) {
+                        $query->where('id', $validated->integer('tags'));
                     });
                 })
                 ->get()

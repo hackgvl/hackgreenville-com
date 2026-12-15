@@ -6,11 +6,29 @@ use App\Models\Event;
 use App\Models\Org;
 use App\Models\Venue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class EventApiV1Test extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Only parameters whose values end up in the SQL itself (column names, sort
+     * direction) or that bound how much work a request does (page size) need a
+     * rejection case here. Plain where() filters are bound as parameters and are
+     * covered by Laravel's own validation rules, so they don't need one.
+     */
+    public static function invalidQueryParametersProvider(): array
+    {
+        return [
+            'sort_by unlisted column' => [['sort_by' => 'organization_id'], 'sort_by'],
+            'sort_by sql fragment' => [['sort_by' => 'event_name; drop table events'], 'sort_by'],
+            'sort_by array' => [['sort_by' => ['event_name']], 'sort_by'],
+            'sort_direction sql fragment' => [['sort_by' => 'event_name', 'sort_direction' => 'asc, id desc'], 'sort_direction'],
+            'per_page above max' => [['per_page' => 101], 'per_page'],
+        ];
+    }
 
     public function test_can_get_events_list()
     {
@@ -385,5 +403,37 @@ class EventApiV1Test extends TestCase
         $this->getJson('/api/v1/events?org_id=' . $non_existent_org_id . '')
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['org_id' => 'The selected organization does not exist.']);
+    }
+
+    public function test_empty_sort_direction_defaults_to_ascending()
+    {
+        $org = Org::factory()->create();
+        $venue = Venue::factory()->create();
+
+        foreach (['Z Event', 'A Event'] as $name) {
+            Event::factory()->create([
+                'event_name' => $name,
+                'organization_id' => $org->id,
+                'venue_id' => $venue->id,
+                'active_at' => now(),
+                'expire_at' => now()->addDays(1),
+            ]);
+        }
+
+        $this->getJson('/api/v1/events?sort_by=event_name&sort_direction=')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.name', 'A Event');
+
+        $this->getJson('/api/v1/events?sort_by=event_name')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.name', 'A Event');
+    }
+
+    #[DataProvider('invalidQueryParametersProvider')]
+    public function test_rejects_invalid_query_parameters(array $params, string $error_key)
+    {
+        $this->getJson('/api/v1/events?' . http_build_query($params))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$error_key]);
     }
 }

@@ -130,4 +130,11 @@ class EventApiV1Request extends FormRequest
             'sort_direction.in' => 'The sort direction must be either asc or desc.',
         ];
     }
+
+    protected function prepareForValidation()
+    {
+        if ($this->isNotFilled('sort_direction')) {
+            $this->merge(['sort_direction' => 'asc']);
+        }
+    }
 }
