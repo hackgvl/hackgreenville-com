@@ -21,15 +21,17 @@ class EventApiV0Controller
      */
     public function __invoke(EventApiV0Request $request)
     {
+        $validated = $request->safe();
+
         return new EventCollection(
             resource: Event::query()
                 ->with(['organization.tags', 'venue'])
                 ->published()
                 ->withActiveOrganization()
-                ->filterByDateRange($request->date('start_date'), $request->date('end_date'))
-                ->when($request->filled('tags'), function (Builder $query) use ($request) {
-                    $query->whereHas('organization.tags', function (Builder $query) use ($request) {
-                        $query->where('id', $request->integer('tags'));
+                ->filterByDateRange($validated->date('start_date'), $validated->date('end_date'))
+                ->when($validated->filled('tags'), function (Builder $query) use ($validated) {
+                    $query->whereHas('organization.tags', function (Builder $query) use ($validated) {
+                        $query->where('id', $validated->integer('tags'));
                     });
                 })
                 ->oldest('active_at')

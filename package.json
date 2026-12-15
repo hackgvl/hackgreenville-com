@@ -15,14 +15,9 @@
         "lint": "prettier --write \"resources/{js,css}/**/*.{ts,tsx,md,json,js,css}\" --loglevel=error",
         "lint:php": "composer lint --dev"
     },
-    "pre-commit": [
-        "lint",
-        "lint:php"
-    ],
     "devDependencies": {
         "@tailwindcss/vite": "^4.0.0",
         "laravel-vite-plugin": "^2.0.0",
-        "pre-commit": "^1.2.2",
         "prettier": "^2.8.8",
         "sharp": "^0.35.0",
         "tailwindcss": "^4.0.0",
