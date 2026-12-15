@@ -705,9 +705,9 @@ fsevents@~2.3.2, fsevents@~2.3.3:
   integrity sha512-5xoDfX+fL7faATnagmWPpbFtwh/R77WmMMqqHGS65C3vvB0YHrgF+B1YmZ3441tMj5n63k0212XNoJwzlhffQw==
 
 geist@^1.7.0:
-  version "1.9.2"
-  resolved "https://registry.yarnpkg.com/geist/-/geist-1.9.2.tgz#5cd889dd412ce1c80c27927d46f89a160f4e6447"
-  integrity sha512-UU1x2q5Khob0+i4csFvXk1Ki4DePdu7xISuXyEcj1tzQMg64oN7Kbuy4e5z5QhcUWbbvOMJNs3ZxYQqpsEMV3w==
+  version "1.10.0"
+  resolved "https://registry.yarnpkg.com/geist/-/geist-1.10.0.tgz#0c3158f93fc8fae310ac4339dd9b608028481d58"
+  integrity sha512-se//HRh8eqvCv5jtWppNgmtAegg9tDHEfLJJcd7uJTDD0PLNwD3HcLQISGXzksmKGEEqSOK2mAxU3foHLI1fjQ==
 
 graceful-fs@^4.2.4:
   version "4.2.11"
