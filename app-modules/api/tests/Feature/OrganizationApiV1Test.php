@@ -5,11 +5,29 @@ namespace HackGreenville\Api\Tests\Feature;
 use App\Models\Org;
 use App\Models\Tag;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class OrganizationApiV1Test extends TestCase
 {
     use RefreshDatabase;
+
+    /**
+     * Only parameters whose values end up in the SQL itself (column names, sort
+     * direction) or that bound how much work a request does (page size) need a
+     * rejection case here. Plain where() filters are bound as parameters and are
+     * covered by Laravel's own validation rules, so they don't need one.
+     */
+    public static function invalidQueryParametersProvider(): array
+    {
+        return [
+            'sort_by unlisted column' => [['sort_by' => 'service_api_key'], 'sort_by'],
+            'sort_by sql fragment' => [['sort_by' => 'title; drop table orgs'], 'sort_by'],
+            'sort_by array' => [['sort_by' => ['title']], 'sort_by'],
+            'sort_direction sql fragment' => [['sort_by' => 'title', 'sort_direction' => 'asc, id desc'], 'sort_direction'],
+            'per_page above max' => [['per_page' => 101], 'per_page'],
+        ];
+    }
 
     public function test_can_get_organizations_list()
     {
@@ -121,5 +139,13 @@ class OrganizationApiV1Test extends TestCase
         $this->getJson('/api/v1/organizations?sort_by=title')
             ->assertStatus(200)
             ->assertJsonPath('data.0.title', 'A Organization');
+    }
+
+    #[DataProvider('invalidQueryParametersProvider')]
+    public function test_rejects_invalid_query_parameters(array $params, string $error_key)
+    {
+        $this->getJson('/api/v1/organizations?' . http_build_query($params))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([$error_key]);
     }
 }
